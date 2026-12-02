@@ -1,0 +1,595 @@
+<!--
+  ======================================================
+  Copyright (c) 2026 KAZUYA MATSUDA. All rights reserved.
+  本システムの無断転載・無断使用・無断改変・二次配布を固く禁じます。
+  ======================================================
+-->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>案件管理システム</title>
+  <link rel="manifest" href="manifest.json">
+  
+  <!-- ▼ アプリアイコン・スマホアプリ化の設定 ▼ -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="案件管理">
+  
+  <!-- ブラウザのタブ用アイコン -->
+  <link rel="icon" type="image/png" href="apple-touch-icon.png">
+  <!-- スマホのホーム画面用アイコン -->
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  
+  <meta name="theme-color" content="#f1f5f9">
+  <!-- ▲ ここまで ▲ -->
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    input[type="date"] {
+      position: relative;
+      -webkit-appearance: none;
+      appearance: none;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      margin: 0; padding: 0;
+      color: transparent; background: transparent; cursor: pointer; z-index: 10;
+    }
+    input, select { font-size: 16px !important; }
+  </style>
+</head>
+<body class="bg-slate-100 text-gray-800 font-sans">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- アイコン ---
+    const Calendar = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>;
+    const Building = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>;
+    const User = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>;
+    const Edit2 = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>;
+    const Trash2 = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>;
+    const Save = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>;
+    const CheckCircle = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>;
+    const Plus = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>;
+    const AlertCircle = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>;
+    const MapPin = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>;
+    const Filter = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>;
+    const Menu = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>;
+    const RefreshCw = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>;
+    const Info = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>;
+    const X = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>;
+    const ChevronDown = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>;
+
+    // ★GASのWebアプリURL（空の場合は架空データのデモモードで起動します）
+    const GAS_URL = '';
+    const isDemoMode = !GAS_URL || !GAS_URL.startsWith('https://');
+    const DEMO_STORAGE_KEY = 'construction_schedule_demo_v1';
+
+    const getInitialDemoProjects = () => {
+      const fmt = (offsetDays) => {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+      return [
+        { id: 'demo-1', branch: '本社', title: 'サンプル商業ビル 1Fエントランス改修工事', clientName: '株式会社サンプル工務店', contactPerson: '高橋様', salesPerson: '山田 太郎', managementPerson: '佐藤 花子', orderDate: fmt(-7), startDate: fmt(1), endDate: fmt(5), dateNote: '' },
+        { id: 'demo-2', branch: '東京営業所', title: 'みどりオフィスビル 3F間仕切り工事', clientName: 'みどり設備工業株式会社', contactPerson: '伊藤様', salesPerson: '佐藤 花子', managementPerson: '鈴木 一郎', orderDate: fmt(-4), startDate: fmt(3), endDate: fmt(8), dateNote: '' },
+        { id: 'demo-3', branch: '大阪営業所', title: '青空物流センター 搬入口ゲート設置', clientName: '青空建設株式会社', contactPerson: '田中様', salesPerson: '鈴木 一郎', managementPerson: '山田 太郎', orderDate: fmt(-2), startDate: '', endDate: '', dateNote: '下旬予定' }
+      ];
+    };
+
+    const loadDemoProjects = () => {
+      try {
+        const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      const init = getInitialDemoProjects();
+      try { localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(init)); } catch (e) {}
+      return init;
+    };
+
+    const saveDemoProjects = (list) => {
+      try { localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    };
+
+    function App() {
+      const branches = ['本社', '東京営業所', '大阪営業所', '第1拠点'];
+      const getBranchBadgeClass = (branch) => {
+        if (branch === branches[0]) return 'bg-blue-100 text-blue-800';
+        if (branch === branches[1]) return 'bg-orange-100 text-orange-800';
+        if (branch === branches[2]) return 'bg-cyan-100 text-cyan-800';
+        return 'bg-emerald-100 text-emerald-800';
+      };
+      const dateNotesOptions = ['未定', '上旬予定', '中旬予定', '下旬予定', '来月以降'];
+
+      const [projects, setProjects] = useState([]);
+      const [isLoading, setIsLoading] = useState(true);
+      const [isSaving, setIsSaving] = useState(false);
+
+      const initialFormState = { branch: '', title: '', clientName: '', contactPerson: '', salesPerson: '', managementPerson: '', orderDate: '', startDate: '', endDate: '', dateNote: '' };
+      const [formData, setFormData] = useState(initialFormState);
+      const [editingId, setEditingId] = useState(null);
+      
+      const [inputModes, setInputModes] = useState({ clientName: false, contactPerson: false, salesPerson: false, managementPerson: false, dateNote: false });
+
+      const [filterBranch, setFilterBranch] = useState('すべて');
+      const [toastMessage, setToastMessage] = useState({ text: '', type: '' });
+
+      const showToast = (text, type = 'success') => {
+        setToastMessage({ text, type });
+        setTimeout(() => setToastMessage({ text: '', type: '' }), 4000);
+      };
+
+      // --- 共有データの抽出 ---
+      const clientNames = useMemo(() => [...new Set(projects.map(p => p.clientName).filter(Boolean))], [projects]);
+      const contactPersons = useMemo(() => {
+        const filtered = projects.filter(p => p.clientName === formData.clientName);
+        return [...new Set(filtered.map(p => p.contactPerson ? p.contactPerson.replace(/様$/, '') : '').filter(Boolean))];
+      }, [projects, formData.clientName]);
+      const salesPersons = useMemo(() => [...new Set(projects.map(p => p.salesPerson).filter(Boolean))], [projects]);
+      const managementPersons = useMemo(() => [...new Set(projects.map(p => p.managementPerson).filter(Boolean))], [projects]);
+
+      const formatDate = (dateString) => {
+        if (!dateString) return '';
+        const d = new Date(dateString);
+        if (isNaN(d.getTime())) return dateString;
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}/${mm}/${dd}`;
+      };
+
+      useEffect(() => { loadData(); }, []);
+
+      const loadData = async () => {
+        setIsLoading(true);
+        if (isDemoMode) {
+          setProjects(loadDemoProjects());
+          setIsLoading(false);
+          return;
+        }
+
+        try {
+          const response = await fetch(`${GAS_URL}?action=GET_ALL`);
+          const result = await response.json();
+          if (result.success) {
+            setProjects(result.data);
+          } else {
+            showToast('データの取得に失敗: ' + result.error, 'error');
+          }
+        } catch (error) {
+          showToast('通信エラーが発生しました', 'error');
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      const handleInputChange = (e) => {
+        const { name, value } = e.target;
+        setFormData({ ...formData, [name]: value });
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!formData.branch || !formData.title) {
+          showToast('必須項目を入力してください', 'error');
+          return;
+        }
+
+        setIsSaving(true);
+        let finalContactPerson = formData.contactPerson.trim();
+        if (finalContactPerson && !finalContactPerson.endsWith('様')) {
+          finalContactPerson += '様';
+        }
+
+        const payload = { action: editingId ? 'UPDATE' : 'CREATE', ...formData, id: editingId, contactPerson: finalContactPerson };
+
+        if (isDemoMode) {
+          const current = loadDemoProjects();
+          let updated;
+          if (editingId) {
+            updated = current.map(p => p.id === editingId ? { ...p, ...formData, contactPerson: finalContactPerson } : p);
+          } else {
+            updated = [{ id: 'demo-' + Date.now(), ...formData, contactPerson: finalContactPerson }, ...current];
+          }
+          saveDemoProjects(updated);
+          setProjects(updated);
+          showToast(editingId ? '案件を更新しました（デモ）' : '案件を登録しました（デモ）');
+          setFormData(initialFormState);
+          setInputModes({ clientName: false, contactPerson: false, salesPerson: false, managementPerson: false, dateNote: false });
+          setEditingId(null);
+          setIsSaving(false);
+          return;
+        }
+
+        try {
+          const response = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+          const result = await response.json();
+          if (result.success) {
+            showToast(editingId ? '案件を更新しました' : '案件を登録しました');
+            setFormData(initialFormState);
+            setInputModes({ clientName: false, contactPerson: false, salesPerson: false, managementPerson: false, dateNote: false });
+            setEditingId(null);
+            loadData();
+          } else {
+            showToast('保存に失敗しました', 'error');
+          }
+        } catch (error) {
+          showToast('通信エラーが発生しました', 'error');
+        } finally {
+          setIsSaving(false);
+        }
+      };
+
+      const handleEdit = (project) => {
+        let contactName = project.contactPerson || '';
+        if (contactName.endsWith('様')) contactName = contactName.slice(0, -1).trim();
+        
+        setFormData({
+          branch: project.branch || '', title: project.title, clientName: project.clientName || '',
+          contactPerson: contactName, salesPerson: project.salesPerson || '', managementPerson: project.managementPerson || '', 
+          orderDate: project.orderDate || '', startDate: project.startDate || '', endDate: project.endDate || '', dateNote: project.dateNote || ''
+        });
+
+        const allContacts = [...new Set(projects.map(p => p.contactPerson ? p.contactPerson.replace(/様$/, '') : '').filter(Boolean))];
+        setInputModes({
+          clientName: project.clientName && !clientNames.includes(project.clientName),
+          contactPerson: contactName && !allContacts.includes(contactName),
+          salesPerson: project.salesPerson && !salesPersons.includes(project.salesPerson),
+          managementPerson: project.managementPerson && !managementPersons.includes(project.managementPerson),
+          dateNote: project.dateNote && !dateNotesOptions.includes(project.dateNote)
+        });
+
+        setEditingId(project.id);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const handleCancelEdit = () => {
+        setFormData(initialFormState);
+        setInputModes({ clientName: false, contactPerson: false, salesPerson: false, managementPerson: false, dateNote: false });
+        setEditingId(null);
+      };
+
+      const handleDelete = async (id) => {
+        if (!window.confirm('この案件を削除しますか？\n(カレンダーからも削除されます)')) return;
+        setIsSaving(true);
+        if (isDemoMode) {
+          const updated = loadDemoProjects().filter(p => p.id !== id);
+          saveDemoProjects(updated);
+          setProjects(updated);
+          showToast('案件を削除しました（デモ）');
+          if (editingId === id) handleCancelEdit();
+          setIsSaving(false);
+          return;
+        }
+
+        try {
+          const response = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ action: 'DELETE', id: id }) });
+          const result = await response.json();
+          if (result.success) {
+            showToast('案件を削除しました');
+            if (editingId === id) handleCancelEdit();
+            loadData();
+          } else showToast('削除に失敗しました', 'error');
+        } catch (error) {
+          showToast('通信エラーが発生しました', 'error');
+        } finally {
+          setIsSaving(false);
+        }
+      };
+
+      // --- UI部品: プルダウン or 新規入力枠 ---
+      const renderSelectOrInput = (name, value, options, placeholder, showSuffix = false) => {
+        if (inputModes[name]) {
+          return (
+            <div className="relative flex items-center">
+              <input autoFocus type="text" name={name} value={value} onChange={handleInputChange} 
+                className={`w-full border-2 border-gray-200 rounded-lg py-3.5 pl-3 ${showSuffix ? 'pr-16' : 'pr-10'} text-base font-bold outline-none focus:border-indigo-500 bg-white text-gray-900`}
+                placeholder="入力" />
+              {showSuffix && <div className="absolute right-10 text-gray-600 font-bold">様</div>}
+              <button type="button" onClick={() => { setFormData({...formData, [name]: ''}); }} 
+                className="absolute right-2 p-1.5 bg-gray-100 rounded text-gray-500 hover:bg-gray-200 z-10"><X className="w-4 h-4" /></button>
+            </div>
+          );
+        }
+        return (
+          <div className="relative flex items-center">
+            <select name={name} value={value} onChange={(e) => {
+                if (e.target.value === '__NEW__') { setInputModes({...inputModes, [name]: true}); setFormData({...formData, [name]: ''}); } 
+                else handleInputChange(e);
+              }} 
+              className={`w-full border-2 border-gray-200 rounded-lg py-3.5 pl-3 ${value ? 'pr-20' : 'pr-10'} text-base font-bold outline-none focus:border-indigo-500 bg-white appearance-none ${!value ? 'text-gray-500' : 'text-gray-900'}`}>
+              <option value="" disabled>選択</option>
+              {options.map((opt, i) => <option key={i} value={opt}>{opt}{showSuffix ? ' 様' : ''}</option>)}
+              <option value="__NEW__">➕ 新しく入力する...</option>
+            </select>
+            
+            {value && (
+              <button type="button" onClick={(e) => { e.preventDefault(); setFormData({...formData, [name]: ''}); setInputModes({...inputModes, [name]: true}); }} 
+                className="absolute right-10 p-1.5 text-gray-400 hover:text-gray-600 bg-white z-10 rounded-full">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-indigo-500 z-0">
+              <ChevronDown className="w-6 h-6" />
+            </div>
+          </div>
+        );
+      };
+
+      const filteredProjects = projects.filter(p => filterBranch === 'すべて' || p.branch === filterBranch);
+
+      return (
+        <div className="min-h-screen p-3 md:p-6 lg:p-8 relative">
+          
+          {isSaving && (
+            <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 flex items-center justify-center">
+               <span className="bg-white px-6 py-4 rounded-xl shadow-xl font-bold text-indigo-600 flex items-center text-lg">
+                 <RefreshCw className="w-6 h-6 mr-3 animate-spin" /> 処理中...
+               </span>
+            </div>
+          )}
+
+          {toastMessage.text && (
+            <div className={`fixed top-4 right-4 z-50 flex items-center p-4 rounded-lg shadow-lg transition-all text-base font-bold ${toastMessage.type === 'error' ? 'bg-red-100 text-red-800 border-l-4 border-red-500' : 'bg-green-100 text-green-800 border-l-4 border-green-500'}`}>
+              {toastMessage.type === 'error' ? <AlertCircle className="w-5 h-5 mr-2" /> : <CheckCircle className="w-5 h-5 mr-2" />}
+              <span>{toastMessage.text}</span>
+            </div>
+          )}
+
+          <div className="max-w-7xl mx-auto mb-4 flex justify-end">
+            <div className="flex items-center space-x-2 bg-white px-4 py-2.5 rounded-lg border-2 border-gray-200 shadow-sm w-full md:w-auto justify-end">
+              <Filter className="w-5 h-5 text-gray-500" />
+              <select value={filterBranch} onChange={(e) => setFilterBranch(e.target.value)} className="bg-transparent border-none text-base font-bold text-gray-800 outline-none cursor-pointer pr-2">
+                <option value="すべて">すべての拠点</option>
+                {branches.map(b => <option key={b} value={b}>{b}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            {/* 左側：フォーム */}
+            <div className="lg:col-span-4">
+              <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-5 md:p-6 sticky top-6">
+                <h2 className="text-lg font-bold text-gray-800 mb-5 flex items-center pb-3 border-b border-gray-100">
+                  {editingId ? <><Edit2 className="w-6 h-6 mr-2 text-indigo-600" /> 案件の編集</> : <><Plus className="w-6 h-6 mr-2 text-indigo-600" /> 新規案件の登録</>}
+                </h2>
+                
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  <div className="bg-blue-50/50 border-2 border-blue-100 rounded-xl p-3">
+                    <label className="flex items-center text-sm font-bold text-blue-800 mb-2"><MapPin className="w-4 h-4 mr-1.5 text-rose-500" /> 管轄営業所</label>
+                    <div className="relative">
+                      <select name="branch" value={formData.branch} onChange={handleInputChange} className={`w-full border-2 border-blue-200 rounded-lg py-3.5 pl-3 pr-10 bg-white text-base font-bold outline-none focus:border-blue-500 appearance-none ${!formData.branch ? 'text-gray-500' : 'text-gray-900'}`} required>
+                        <option value="" disabled>選択</option>
+                        {branches.map(b => <option key={b} value={b}>{b}</option>)}
+                      </select>
+                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-blue-500"><ChevronDown className="w-6 h-6" /></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1.5">案件名</label>
+                    <input type="text" name="title" value={formData.title} onChange={handleInputChange} className="w-full border-2 border-gray-200 rounded-lg py-3.5 px-3 text-base font-bold outline-none focus:border-indigo-500 text-gray-900" placeholder="例：○○システム導入" required />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1.5">クライアント</label>
+                      {renderSelectOrInput('clientName', formData.clientName, clientNames, 'クライアント')}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1.5">先方担当者</label>
+                      {renderSelectOrInput('contactPerson', formData.contactPerson, contactPersons, '担当者', true)}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1.5">弊社営業担当</label>
+                      {renderSelectOrInput('salesPerson', formData.salesPerson, salesPersons, '営業担当')}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1.5">窓口担当 <span className="text-gray-400 font-normal ml-1">任意</span></label>
+                      {renderSelectOrInput('managementPerson', formData.managementPerson, managementPersons, '窓口担当')}
+                    </div>
+                  </div>
+
+                  <div className="bg-slate-50 border-2 border-slate-200 rounded-xl p-4 space-y-4">
+                    <div className="flex items-start text-[13px] font-bold text-indigo-700 bg-indigo-100/50 p-2.5 rounded-lg mb-2 leading-relaxed">
+                      <Info className="w-5 h-5 mr-1.5 shrink-0" />
+                      <p>日程未定の場合は空欄でOKです。後日日付を入力した際に自動でカレンダーに登録されます。</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1.5">受注日</label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Calendar className="w-5 h-5 text-gray-400" /></div>
+                        <input type="date" name="orderDate" value={formData.orderDate} onChange={handleInputChange} className="w-full border-2 border-gray-200 rounded-lg py-3 pl-10 pr-3 text-base font-bold outline-none focus:border-indigo-500 text-gray-800 bg-white min-h-[48px]" />
+                      </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-1.5">工期 (着工) <span className="text-gray-400 font-normal ml-1">任意</span></label>
+                        <div className="relative">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Calendar className="w-5 h-5 text-gray-400" /></div>
+                          <input type="date" name="startDate" value={formData.startDate} onChange={handleInputChange} className="w-full border-2 border-gray-200 rounded-lg py-3 pl-10 pr-2 text-base font-bold outline-none focus:border-indigo-500 text-gray-800 bg-white min-h-[48px]" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-bold text-gray-700 mb-1.5">工期 (完了) <span className="text-gray-400 font-normal ml-1">任意</span></label>
+                        <div className="relative">
+                          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><Calendar className="w-5 h-5 text-gray-400" /></div>
+                          <input type="date" name="endDate" value={formData.endDate} onChange={handleInputChange} className="w-full border-2 border-gray-200 rounded-lg py-3 pl-10 pr-2 text-base font-bold outline-none focus:border-indigo-500 text-gray-800 bg-white min-h-[48px]" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1.5 mt-2">日程ステータス / メモ</label>
+                      {renderSelectOrInput('dateNote', formData.dateNote, dateNotesOptions, 'ステータス')}
+                    </div>
+                  </div>
+
+                  <div className="pt-3">
+                    <button type="submit" disabled={isSaving} className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-lg py-4 px-4 rounded-xl shadow-md transition-all active:scale-95 flex justify-center items-center gap-2 disabled:opacity-50">
+                      {editingId ? <><Save className="w-6 h-6" /> 更新して反映</> : <><CheckCircle className="w-6 h-6" /> 登録して反映</>}
+                    </button>
+                    {editingId && (
+                      <button type="button" onClick={handleCancelEdit} disabled={isSaving} className="w-full mt-3 bg-white border-2 border-gray-300 text-gray-700 font-bold text-lg py-3 px-4 rounded-xl hover:bg-gray-50 active:scale-95 transition-transform shadow-sm disabled:opacity-50">
+                        編集をキャンセル
+                      </button>
+                    )}
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            {/* 右側：リスト */}
+            <div className="lg:col-span-8">
+              <div className="bg-white rounded-2xl shadow-md border border-gray-200 flex flex-col h-full min-h-[500px] overflow-hidden">
+                <div className="px-5 py-4 md:px-6 md:py-5 border-b border-gray-100 flex items-center justify-between bg-white">
+                  <h2 className="text-lg font-bold text-gray-800 flex items-center"><Menu className="w-6 h-6 mr-2 text-indigo-500" /> 最新の案件一覧</h2>
+                  <button onClick={loadData} disabled={isLoading} className="flex items-center text-sm font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 px-4 py-2.5 rounded-lg transition-colors border border-blue-200 shadow-sm disabled:opacity-50 active:scale-95">
+                    <RefreshCw className={`w-4 h-4 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> データ更新
+                  </button>
+                </div>
+
+                {isLoading ? (
+                  <div className="text-center py-20 text-indigo-500 font-bold text-lg"><RefreshCw className="w-10 h-10 mx-auto mb-3 animate-spin" />データを読み込んでいます...</div>
+                ) : filteredProjects.length === 0 ? (
+                  <div className="text-center py-20 text-gray-500 font-bold text-lg">登録された案件はありません。</div>
+                ) : (
+                  <>
+                    {/* スマホ用 */}
+                    <div className="md:hidden flex-1 bg-slate-50 p-4 space-y-4">
+                      {filteredProjects.map((project) => (
+                        <div key={project.id} className="bg-white rounded-xl shadow-sm border-2 border-gray-100 p-4 relative">
+                          <div className="flex justify-between items-start mb-3">
+                            <span className={`inline-block px-3 py-1 rounded text-sm font-bold shadow-sm ${getBranchBadgeClass(project.branch)}`}>{project.branch}</span>
+                            <div className="flex items-center space-x-2">
+                              <button onClick={() => handleEdit(project)} className="p-2 text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg active:scale-90 transition-colors" title="編集"><Edit2 className="w-5 h-5" /></button>
+                              <button onClick={() => handleDelete(project.id)} className="p-2 text-red-700 bg-red-50 hover:bg-red-100 rounded-lg active:scale-90 transition-colors" title="削除"><Trash2 className="w-5 h-5" /></button>
+                            </div>
+                          </div>
+                          <h3 className="font-bold text-gray-900 text-lg mb-3 leading-snug">{project.title}</h3>
+                          <div className="bg-slate-50 rounded-lg p-3 space-y-3 border border-slate-200 text-sm font-medium">
+                            <div className="flex items-start">
+                              <Building className="w-5 h-5 mr-2 mt-0.5 text-gray-500 shrink-0" />
+                              <div><div className="font-bold text-gray-900 text-base">{project.clientName}</div>{project.contactPerson && <div className="text-gray-600 mt-1">{project.contactPerson}</div>}</div>
+                            </div>
+                            <div className="flex items-start">
+                              <User className="w-5 h-5 mr-2 mt-0.5 text-gray-500 shrink-0" />
+                              <div className="text-gray-800">
+                                <div>営: {project.salesPerson}</div>
+                                {project.managementPerson && <div className="text-gray-500 mt-1 text-xs">窓: {project.managementPerson}</div>}
+                              </div>
+                            </div>
+                            <div className="flex items-start">
+                              <Calendar className="w-5 h-5 mr-2 mt-0.5 text-indigo-500 shrink-0" />
+                              <div className="flex flex-col gap-1.5 items-start">
+                                {project.startDate || project.endDate ? (
+                                  <div className="flex flex-col font-mono font-bold text-indigo-900 text-base leading-tight">
+                                    <span>{formatDate(project.startDate) || '未定'}</span>
+                                    <span className="text-gray-400 font-sans text-sm ml-4 my-0.5">〜</span>
+                                    <span>{formatDate(project.endDate) || '未定'}</span>
+                                  </div>
+                                ) : (
+                                  <span className="text-rose-600 text-xs font-bold px-2 py-1 bg-rose-100 rounded">日程未定</span>
+                                )}
+                                {project.dateNote && (
+                                  <span className="text-xs text-indigo-600 font-bold bg-indigo-100 px-2 py-1 rounded">{project.dateNote}</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* PC用 */}
+                    <div className="hidden md:block overflow-x-auto p-4 flex-1">
+                      <table className="w-full text-left text-base">
+                        <thead>
+                          <tr className="bg-indigo-50 text-indigo-900 border-b-2 border-indigo-200">
+                            <th className="px-4 py-4 font-bold rounded-tl-lg whitespace-nowrap">管轄</th>
+                            <th className="px-4 py-4 font-bold whitespace-nowrap">案件名</th>
+                            <th className="px-4 py-4 font-bold whitespace-nowrap">クライアント</th>
+                            <th className="px-4 py-4 font-bold whitespace-nowrap">営業/窓口担当</th>
+                            <th className="px-4 py-4 font-bold whitespace-nowrap">工期 / メモ</th>
+                            <th className="px-4 py-4 font-bold text-center rounded-tr-lg">操作</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredProjects.map((project, idx) => (
+                            <tr key={project.id} className={`hover:bg-slate-50 transition-colors border-x border-slate-200 ${idx === filteredProjects.length - 1 ? 'border-b rounded-b-lg' : 'border-b'}`}>
+                              <td className="px-4 py-4"><span className={`inline-block px-3 py-1 rounded text-sm font-bold ${getBranchBadgeClass(project.branch)}`}>{project.branch}</span></td>
+                              <td className="px-4 py-4 font-bold text-gray-900">{project.title}</td>
+                              <td className="px-4 py-4 text-gray-800"><div>{project.clientName}</div>{project.contactPerson && <div className="text-sm text-gray-500 mt-1 font-medium">{project.contactPerson}</div>}</td>
+                              <td className="px-4 py-4 text-gray-800 font-medium">
+                                <div>営: {project.salesPerson}</div>
+                                {project.managementPerson && <div className="mt-1 text-xs text-gray-500">窓: {project.managementPerson}</div>}
+                              </td>
+                              <td className="px-4 py-4 text-gray-800 font-mono text-sm font-bold">
+                                <div className="flex flex-col gap-1.5 items-start">
+                                  {project.startDate || project.endDate ? (
+                                    <div className="flex flex-col leading-tight">
+                                      <span>{formatDate(project.startDate) || '未定'}</span>
+                                      <span className="text-gray-400 font-sans text-[13px] ml-4 my-0.5">〜</span>
+                                      <span>{formatDate(project.endDate) || '未定'}</span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-rose-600 font-bold bg-rose-100 px-2 py-1 rounded text-xs w-fit">日程未定</span>
+                                  )}
+                                  {project.dateNote && (
+                                    <span className="text-xs text-indigo-600 font-bold bg-indigo-100 px-2 py-1 rounded w-fit">{project.dateNote}</span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <div className="flex items-center justify-center space-x-2">
+                                  <button onClick={() => handleEdit(project)} className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="編集"><Edit2 className="w-5 h-5" /></button>
+                                  <button onClick={() => handleDelete(project.id)} className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors" title="削除"><Trash2 className="w-5 h-5" /></button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          {/* コピーライトフッター */}
+          <div className="text-center mt-10 pb-4 text-[13px] font-bold text-gray-400 tracking-wide">
+            &copy; 2026 KAZUYA MATSUDA. All rights reserved. <br className="sm:hidden" />(本システムの無断利用・改変を禁じます)
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
